@@ -357,6 +357,13 @@ def train(
                     teacher_positive - teacher_negative,
                 )
                 loss = positive_loss + config["pdm_lambda"] * direction_loss
+            elif objective == "ibm":
+                positive_loss = F.mse_loss(student_positive, teacher_positive)
+                negative_loss = F.mse_loss(student_negative, teacher_negative)
+                loss = (
+                    config["train_guidance"] ** 2 * positive_loss
+                    + (config["train_guidance"] - 1.0) ** 2 * negative_loss
+                )
             elif objective == "positive":
                 loss = F.mse_loss(student_positive, teacher_positive)
             else:
