@@ -58,15 +58,33 @@ def seed_everything(seed: int) -> None:
 
 def download_references(styles: list[dict[str, str]], target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
+    # Separate concurrently launched pods slightly and retry boundedly. Wikimedia
+    # may rate-limit simultaneous cold fetches from one cluster egress address.
+    pod_hash = int(hashlib.sha256(os.uname().nodename.encode()).hexdigest()[:8], 16)
+    time.sleep(float(pod_hash % 7))
     for style in styles:
         path = target / f"{style['id']}.jpg"
         if path.exists() and path.stat().st_size > 10_000:
             continue
-        response = requests.get(
-            style["url"],
-            timeout=120,
-            headers={"User-Agent": "cfg-opd-reproduction/1.0"},
-        )
+        response = None
+        for attempt in range(6):
+            response = requests.get(
+                style["url"],
+                timeout=120,
+                headers={
+                    "User-Agent": (
+                        "cfg-opd-reproduction/1.0 "
+                        "(https://github.com/alphaXiv/"
+                        "rethinking-classifier-free-guidance-in-on-policy)"
+                    )
+                },
+            )
+            if response.ok:
+                break
+            if response.status_code not in {429, 500, 502, 503, 504}:
+                response.raise_for_status()
+            time.sleep(5.0 * (attempt + 1))
+        assert response is not None
         response.raise_for_status()
         path.write_bytes(response.content)
         with Image.open(path) as image:
@@ -467,7 +485,7 @@ def main() -> None:
     local_rank = int(os.environ["LOCAL_RANK"])
     torch.cuda.set_device(local_rank)
     device = torch.device("cuda", local_rank)
-    dist.init_process_group("nccl")
+    dist.init_process_group("nccl", device_id=device)
     seed_everything(config["seed"] + dist.get_rank())
     total_started = time.time()
 
