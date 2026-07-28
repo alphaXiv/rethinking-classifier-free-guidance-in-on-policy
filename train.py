@@ -23,37 +23,49 @@ from typing import Any
 import numpy as np
 import requests
 import torch
-import torch.distributed as dist
 import torch.nn.functional as F
 from diffusers import DDIMScheduler, StableDiffusionPipeline, UNet2DConditionModel
 from peft import LoraConfig
 from PIL import Image
-from torch.nn.parallel import DistributedDataParallel as DDP
 
 
 ROOT = Path(__file__).resolve().parent
 
 
 def rank0() -> bool:
-    return not dist.is_initialized() or dist.get_rank() == 0
+    return int(os.environ.get("LOCAL_RANK", "0")) == 0
 
 
-def log(message: str) -> None:
-    if rank0():
-        print(message, flush=True)
+def process_rank() -> int:
+    return int(os.environ.get("LOCAL_RANK", "0"))
+
+
+def process_count() -> int:
+    return int(os.environ.get("LOCAL_WORLD_SIZE", os.environ.get("WORLD_SIZE", "1")))
+
+
+def log(message: str, every_rank: bool = False) -> None:
+    if rank0() or every_rank:
+        print(f"REPLICA={process_rank()} {message}", flush=True)
 
 
 def all_mean(value: torch.Tensor) -> torch.Tensor:
-    out = value.detach().float().clone()
-    dist.all_reduce(out, op=dist.ReduceOp.SUM)
-    return out / dist.get_world_size()
+    return value.detach().float()
+
+
+def wait_for_marker(path: Path, timeout_seconds: float = 1800.0) -> None:
+    started = time.time()
+    while not path.exists():
+        if time.time() - started > timeout_seconds:
+            raise TimeoutError(f"Timed out waiting for shared marker {path}")
+        time.sleep(2.0)
 
 
 def seed_everything(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
-    torch.cuda.manual_seed_all(seed)
+    torch.cuda.manual_seed(seed)
 
 
 def download_references(styles: list[dict[str, str]], target: Path) -> None:
@@ -105,7 +117,7 @@ def text_embeddings(tokenizer: Any, text_encoder: Any, texts: list[str], device:
 
 
 def student_predict(
-    model: DDP,
+    model: UNet2DConditionModel,
     latents: torch.Tensor,
     timestep: torch.Tensor,
     embeds: torch.Tensor,
@@ -178,6 +190,10 @@ def prepare_models(config: dict[str, Any], device: torch.device, reference_image
     )
     pipe.set_ip_adapter_scale(config["ip_adapter_scale"])
     pipe.to(device)
+    if pipe.image_encoder is not None:
+        pipe.image_encoder.to(device=device, dtype=torch.float32)
+        if hasattr(pipe.image_encoder, "set_attn_implementation"):
+            pipe.image_encoder.set_attn_implementation("eager")
 
     teacher = pipe.unet
     teacher.eval()
@@ -194,7 +210,7 @@ def prepare_models(config: dict[str, Any], device: torch.device, reference_image
                 num_images_per_prompt=1,
                 do_classifier_free_guidance=False,
             )
-        image_embeddings.append([tensor.detach() for tensor in embeds])
+        image_embeddings.append([tensor.detach().to(dtype=torch.float16) for tensor in embeds])
 
     student = UNet2DConditionModel.from_pretrained(
         config["model_id"],
@@ -213,7 +229,6 @@ def prepare_models(config: dict[str, Any], device: torch.device, reference_image
     student.enable_gradient_checkpointing()
     student.to(device)
     student.train()
-    student = DDP(student, device_ids=[device.index], output_device=device.index)
 
     scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
     scheduler.set_timesteps(config["inference_steps"], device=device)
@@ -237,7 +252,7 @@ def collect_embeds(
 
 @torch.no_grad()
 def rollout_to_depth(
-    student: DDP,
+    student: UNet2DConditionModel,
     scheduler: DDIMScheduler,
     latents: torch.Tensor,
     positive_embed: torch.Tensor,
@@ -257,7 +272,7 @@ def rollout_to_depth(
 def train(
     config: dict[str, Any],
     teacher: UNet2DConditionModel,
-    student: DDP,
+    student: UNet2DConditionModel,
     scheduler: DDIMScheduler,
     image_embeddings: list[list[torch.Tensor]],
     embeds: dict[str, torch.Tensor],
@@ -268,8 +283,8 @@ def train(
     trainable = [parameter for parameter in student.parameters() if parameter.requires_grad]
     optimizer = torch.optim.AdamW(trainable, lr=config["learning_rate"], weight_decay=0.0)
     scaler = torch.amp.GradScaler("cuda", enabled=True)
-    world = dist.get_world_size()
-    rank = dist.get_rank()
+    world = process_count()
+    rank = process_rank()
     history: list[dict[str, float]] = []
     started = time.time()
 
@@ -279,12 +294,15 @@ def train(
             {
                 **config,
                 "world_size": world,
+                "replica": rank,
+                "replica_seed": config["seed"] + rank,
                 "gpu_name": torch.cuda.get_device_name(device),
                 "train_records": len(train_records),
                 "trainable_parameters": sum(parameter.numel() for parameter in trainable),
             },
             sort_keys=True,
-        )
+        ),
+        every_rank=True,
     )
 
     for step in range(config["steps"]):
@@ -295,7 +313,7 @@ def train(
         generator = torch.Generator(device=device).manual_seed(
             config["seed"] * 1_000_003 + step * world + rank
         )
-        latent_shape = (1, student.module.config.in_channels, config["resolution"] // 8, config["resolution"] // 8)
+        latent_shape = (1, student.config.in_channels, config["resolution"] // 8, config["resolution"] // 8)
         initial = torch.randn(latent_shape, generator=generator, device=device, dtype=torch.float16)
         initial = initial * scheduler.init_noise_sigma
         depth = step % (config["max_rollout_depth"] + 1)
@@ -369,7 +387,7 @@ def train(
                 "elapsed_seconds": time.time() - started,
             }
             history.append(row)
-            log("TRAIN_METRIC=" + json.dumps(row, sort_keys=True))
+            log("TRAIN_METRIC=" + json.dumps(row, sort_keys=True), every_rank=True)
 
     return history, time.time() - started
 
@@ -378,7 +396,7 @@ def train(
 def evaluate(
     config: dict[str, Any],
     teacher: UNet2DConditionModel,
-    student: DDP,
+    student: UNet2DConditionModel,
     scheduler: DDIMScheduler,
     image_embeddings: list[list[torch.Tensor]],
     embeds: dict[str, torch.Tensor],
@@ -387,14 +405,12 @@ def evaluate(
     device: torch.device,
 ) -> list[dict[str, float]]:
     student.eval()
-    world = dist.get_world_size()
-    rank = dist.get_rank()
     rows: list[dict[str, float]] = []
     num_conditions = len(heldout_records) * config["eval_repeats"]
 
     for gamma in config["eval_guidance"]:
         accum = torch.zeros(8, device=device, dtype=torch.float64)
-        for flat_index in range(rank, num_conditions, world):
+        for flat_index in range(num_conditions):
             repeat = flat_index // len(heldout_records)
             local_index = flat_index % len(heldout_records)
             record = heldout_records[local_index]
@@ -402,7 +418,7 @@ def evaluate(
             generator = torch.Generator(device=device).manual_seed(
                 config["seed"] * 9_999_991 + repeat * len(heldout_records) + local_index
             )
-            shape = (1, student.module.config.in_channels, config["resolution"] // 8, config["resolution"] // 8)
+            shape = (1, student.config.in_channels, config["resolution"] // 8, config["resolution"] // 8)
             initial = torch.randn(shape, generator=generator, device=device, dtype=torch.float16)
             initial = initial * scheduler.init_noise_sigma
             depth = min(config["max_rollout_depth"], len(scheduler.timesteps) - 1)
@@ -459,7 +475,6 @@ def evaluate(
                 device=device,
                 dtype=torch.float64,
             )
-        dist.all_reduce(accum, op=dist.ReduceOp.SUM)
         count = max(accum[6].item(), 1.0)
         row = {
             "guidance": float(gamma),
@@ -472,7 +487,7 @@ def evaluate(
             "samples": int(count),
         }
         rows.append(row)
-        log("EVAL_METRIC=" + json.dumps(row, sort_keys=True))
+        log("EVAL_METRIC=" + json.dumps(row, sort_keys=True), every_rank=True)
     return rows
 
 
@@ -485,22 +500,28 @@ def main() -> None:
     local_rank = int(os.environ["LOCAL_RANK"])
     torch.cuda.set_device(local_rank)
     device = torch.device("cuda", local_rank)
-    dist.init_process_group("nccl", device_id=device)
-    seed_everything(config["seed"] + dist.get_rank())
+    torch.backends.cuda.enable_flash_sdp(False)
+    torch.backends.cuda.enable_mem_efficient_sdp(False)
+    torch.backends.cuda.enable_math_sdp(True)
+    seed_everything(config["seed"] + process_rank())
     total_started = time.time()
 
     manifest = json.loads((ROOT / "data/styles.json").read_text())
     train_records, heldout_records = build_records(manifest)
     references_dir = Path(os.environ.get("HF_HOME", "/cache/huggingface")) / "cfg-opd-references"
+    references_ready = references_dir / ".ready"
     if rank0():
         download_references(manifest["styles"], references_dir)
-    dist.barrier()
+        references_ready.touch()
+    else:
+        wait_for_marker(references_ready)
     reference_images = [
         Image.open(references_dir / f"{style['id']}.jpg").convert("RGB") for style in manifest["styles"]
     ]
 
     # Rank zero warms the pod-local cache; the remaining ranks load only after all
     # public checkpoints are present, avoiding eight concurrent remote downloads.
+    models_ready = Path(os.environ.get("HF_HOME", "/cache/huggingface")) / ".models-ready"
     if rank0():
         warm = StableDiffusionPipeline.from_pretrained(
             config["model_id"],
@@ -514,7 +535,9 @@ def main() -> None:
             weight_name=config["ip_adapter_weight"],
         )
         del warm
-    dist.barrier()
+        models_ready.touch()
+    else:
+        wait_for_marker(models_ready)
 
     pipe, teacher, student, scheduler, image_embeddings = prepare_models(
         config, device, reference_images
@@ -547,40 +570,42 @@ def main() -> None:
         device,
     )
     total_seconds = time.time() - total_started
-    if rank0():
-        initial = history[0]
-        final = history[-1]
-        summary = {
-            "objective": config["objective"],
-            "seed": config["seed"],
-            "model": config["model_id"],
-            "teacher_adapter": config["ip_adapter_id"],
-            "public_reference_set": "6 public-domain/CC0 Wikimedia Commons artworks",
-            "train_records": len(train_records),
-            "heldout_prompts": len(heldout_records),
-            "eval_repeats": config["eval_repeats"],
-            "train_steps": config["steps"],
-            "gpu_model": torch.cuda.get_device_name(device),
-            "gpu_count": dist.get_world_size(),
-            "train_wall_seconds": train_seconds,
-            "total_wall_seconds": total_seconds,
-            "initial_positive_nmse": initial["positive_nmse"],
-            "final_positive_nmse": final["positive_nmse"],
-            "positive_change_pct": 100.0
-            * (final["positive_nmse"] - initial["positive_nmse"])
-            / max(initial["positive_nmse"], 1e-12),
-            "initial_negative_nmse": initial["negative_nmse"],
-            "final_negative_nmse": final["negative_nmse"],
-            "negative_change_pct": 100.0
-            * (final["negative_nmse"] - initial["negative_nmse"])
-            / max(initial["negative_nmse"], 1e-12),
-            "training_history": history,
-            "evaluation": eval_rows,
-            "code_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        }
-        print("FINAL_METRICS_JSON=" + json.dumps(summary, sort_keys=True), flush=True)
-    dist.barrier()
-    dist.destroy_process_group()
+    initial = history[0]
+    final = history[-1]
+    summary = {
+        "objective": config["objective"],
+        "seed": config["seed"] + process_rank(),
+        "replica": process_rank(),
+        "model": config["model_id"],
+        "teacher_adapter": config["ip_adapter_id"],
+        "public_reference_set": "6 public-domain/CC0 Wikimedia Commons artworks",
+        "train_records": len(train_records),
+        "heldout_prompts": len(heldout_records),
+        "eval_repeats": config["eval_repeats"],
+        "train_steps": config["steps"],
+        "gpu_model": torch.cuda.get_device_name(device),
+        "gpu_count": process_count(),
+        "train_wall_seconds": train_seconds,
+        "total_wall_seconds": total_seconds,
+        "initial_positive_nmse": initial["positive_nmse"],
+        "final_positive_nmse": final["positive_nmse"],
+        "positive_change_pct": 100.0
+        * (final["positive_nmse"] - initial["positive_nmse"])
+        / max(initial["positive_nmse"], 1e-12),
+        "initial_negative_nmse": initial["negative_nmse"],
+        "final_negative_nmse": final["negative_nmse"],
+        "negative_change_pct": 100.0
+        * (final["negative_nmse"] - initial["negative_nmse"])
+        / max(initial["negative_nmse"], 1e-12),
+        "training_history": history,
+        "evaluation": eval_rows,
+        "code_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+    }
+    print(
+        f"REPLICA={process_rank()} FINAL_METRICS_JSON="
+        + json.dumps(summary, sort_keys=True),
+        flush=True,
+    )
 
 
 if __name__ == "__main__":
