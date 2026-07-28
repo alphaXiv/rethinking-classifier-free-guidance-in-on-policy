@@ -228,6 +228,9 @@ def prepare_models(config: dict[str, Any], device: torch.device, reference_image
     )
     student.enable_gradient_checkpointing()
     student.to(device)
+    for parameter in student.parameters():
+        if parameter.requires_grad:
+            parameter.data = parameter.data.float()
     student.train()
 
     scheduler = DDIMScheduler.from_config(pipe.scheduler.config)
