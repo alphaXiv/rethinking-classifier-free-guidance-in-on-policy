@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-label="Robustness across inference guidance scales">
+<rect width="100%" height="100%" fill="#fbfcfe"/>
+<style>text{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;fill:#172033}.title{font-size:24px;font-weight:700}.sub{font-size:14px;fill:#64748b}.axis{font-size:13px;fill:#64748b}.label{font-size:14px;font-weight:600}.value{font-size:14px;font-weight:700}</style>
+<text x="56" y="44" class="title">Robustness across inference guidance scales</text>
+<text x="56" y="68" class="sub">Lower is better; means over 8 paired seeds and 24 held-out style–prompt evaluations per seed</text>
+<line x1="115" y1="420" x2="835" y2="420" stroke="#dce3ed" stroke-width="1"/>
+<text x="105" y="425" class="axis" text-anchor="end">0.0000</text>
+<line x1="115" y1="334.86486486486484" x2="835" y2="334.86486486486484" stroke="#dce3ed" stroke-width="1"/>
+<text x="105" y="339.86486486486484" class="axis" text-anchor="end">0.0010</text>
+<line x1="115" y1="249.7297297297297" x2="835" y2="249.7297297297297" stroke="#dce3ed" stroke-width="1"/>
+<text x="105" y="254.7297297297297" class="axis" text-anchor="end">0.0020</text>
+<line x1="115" y1="164.5945945945946" x2="835" y2="164.5945945945946" stroke="#dce3ed" stroke-width="1"/>
+<text x="105" y="169.5945945945946" class="axis" text-anchor="end">0.0030</text>
+<line x1="115" y1="105" x2="115" y2="420" stroke="#172033"/>
+<line x1="115" y1="420" x2="835" y2="420" stroke="#172033"/>
+<text x="18" y="262.5" class="axis" text-anchor="middle" transform="rotate(-90 18 262.5)">Guided NMSE</text>
+<text x="115" y="447" class="axis" text-anchor="middle">1.0</text>
+<text x="355" y="447" class="axis" text-anchor="middle">1.5</text>
+<text x="595" y="447" class="axis" text-anchor="middle">2.0</text>
+<text x="835" y="447" class="axis" text-anchor="middle">2.5</text>
+<polyline points="115,312.55132905405407 355,297.05799445945945 595,263.5890145945946 835,209.27559081081085" fill="none" stroke="#d95f59" stroke-width="3"/>
+<circle cx="115" cy="312.55132905405407" r="5" fill="#d95f59" stroke="white" stroke-width="2"/>
+<circle cx="355" cy="297.05799445945945" r="5" fill="#d95f59" stroke="white" stroke-width="2"/>
+<circle cx="595" cy="263.5890145945946" r="5" fill="#d95f59" stroke="white" stroke-width="2"/>
+<circle cx="835" cy="209.27559081081085" r="5" fill="#d95f59" stroke="white" stroke-width="2"/>
+<polyline points="115,310.00442635135136 355,297.86008662162163 595,271.0392924324325 835,227.59096783783787" fill="none" stroke="#2563a6" stroke-width="3"/>
+<circle cx="115" cy="310.00442635135136" r="5" fill="#2563a6" stroke="white" stroke-width="2"/>
+<circle cx="355" cy="297.86008662162163" r="5" fill="#2563a6" stroke="white" stroke-width="2"/>
+<circle cx="595" cy="271.0392924324325" r="5" fill="#2563a6" stroke="white" stroke-width="2"/>
+<circle cx="835" cy="227.59096783783787" r="5" fill="#2563a6" stroke="white" stroke-width="2"/>
+<polyline points="115,306.21051527027026 355,287.51421810810814 595,248.10264405405405 835,187.21545121621622" fill="none" stroke="#7c5aa6" stroke-width="3"/>
+<circle cx="115" cy="306.21051527027026" r="5" fill="#7c5aa6" stroke="white" stroke-width="2"/>
+<circle cx="355" cy="287.51421810810814" r="5" fill="#7c5aa6" stroke="white" stroke-width="2"/>
+<circle cx="595" cy="248.10264405405405" r="5" fill="#7c5aa6" stroke="white" stroke-width="2"/>
+<circle cx="835" cy="187.21545121621622" r="5" fill="#7c5aa6" stroke="white" stroke-width="2"/>
+<polyline points="115,293.7276867567567 355,267.6270506756757 595,215.43911918918917 835,123.1584048648649" fill="none" stroke="#d39a28" stroke-width="3"/>
+<circle cx="115" cy="293.7276867567567" r="5" fill="#d39a28" stroke="white" stroke-width="2"/>
+<circle cx="355" cy="267.6270506756757" r="5" fill="#d39a28" stroke="white" stroke-width="2"/>
+<circle cx="595" cy="215.43911918918917" r="5" fill="#d39a28" stroke="white" stroke-width="2"/>
+<circle cx="835" cy="123.1584048648649" r="5" fill="#d39a28" stroke="white" stroke-width="2"/>
+<line x1="355" y1="91" x2="378" y2="91" stroke="#d95f59" stroke-width="4"/>
+<text x="385" y="96" class="axis">Naive</text>
+<line x1="470" y1="91" x2="493" y2="91" stroke="#2563a6" stroke-width="4"/>
+<text x="500" y="96" class="axis">PDM</text>
+<line x1="585" y1="91" x2="608" y2="91" stroke="#7c5aa6" stroke-width="4"/>
+<text x="615" y="96" class="axis">Independent</text>
+<line x1="700" y1="91" x2="723" y2="91" stroke="#d39a28" stroke-width="4"/>
+<text x="730" y="96" class="axis">Positive</text>
+<text x="475" y="482" class="axis" text-anchor="middle">Inference guidance scale (training used γ = 2.0)</text>
+</svg>

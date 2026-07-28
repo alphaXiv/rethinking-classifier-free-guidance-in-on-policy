@@ -1,0 +1,139 @@
+{
+  "version": "1",
+  "metadata": {
+    "marimo_version": "0.23.15",
+    "script_metadata_hash": null
+  },
+  "cells": [
+    {
+      "id": "Hbol",
+      "code_hash": "1d0db38904205bec4d6f6f6a1f6cec3e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "MJUe",
+      "code_hash": "21e869d266764c0258590596c681a749",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h1 id=\"a-hands-on-reproduction-of-branch-aware-diffusion-distillation\">A hands-on reproduction of branch-aware diffusion distillation</h1>\n<span class=\"paragraph\">Image generators commonly strengthen text guidance by combining a positive\nand negative prediction. A student can match that combination even when the\ntwo predictions are individually wrong, making it fragile when guidance is\nchanged later. This notebook walks through a public, downscaled test of the\npaper's proposed Positive\u2013Direction Matching (PDM) remedy.</span>\n<span class=\"paragraph\"><strong>Verdict: partially reproduced.</strong> PDM reduced the negative-branch error and\nhigh-side guidance degradation, but the exact rising-negative-error trajectory\nwas absent and performance at guidance 1.0 was slightly worse.</span>\n<span class=\"paragraph\"><img alt=\"Primary result\" src=\"https://raw.githubusercontent.com/alphaXiv/rethinking-classifier-free-guidance-in-on-policy/main/reports/cfg-opd/images/headline_excess.svg\" /></span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "vblA",
+      "code_hash": "197730268c9fe4a9478821886cfb9f86",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "bkHC",
+      "code_hash": "bc12b11051486d008655274cbb570472",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"1-what-is-identifiable\">1. What is identifiable?</h2>\n<span class=\"paragraph\">Let the positive and negative student errors be <marimo-tex class=\"arithmatex\">||(e_+||)</marimo-tex> and <marimo-tex class=\"arithmatex\">||(e_-||)</marimo-tex>.\nNaive guidance-composed matching constrains only\n<marimo-tex class=\"arithmatex\">||(\\gamma e_+ + (1-\\gamma)e_-||)</marimo-tex>. Many pairs of errors can cancel at the\ntraining guidance <marimo-tex class=\"arithmatex\">||(\\gamma||)</marimo-tex>, so the individual branches are not identified.</span>\n<span class=\"paragraph\">PDM replaces that single constraint with two meaningful targets:</span>\n<div class=\"language-python codehilite\"><pre><span></span><code><span class=\"n\">loss</span> <span class=\"o\">=</span> <span class=\"n\">mse</span><span class=\"p\">(</span><span class=\"n\">student_positive</span><span class=\"p\">,</span> <span class=\"n\">teacher_positive</span><span class=\"p\">)</span>\n<span class=\"n\">loss</span> <span class=\"o\">+=</span> <span class=\"n\">mse</span><span class=\"p\">(</span><span class=\"n\">student_positive</span> <span class=\"o\">-</span> <span class=\"n\">student_negative</span><span class=\"p\">,</span>\n            <span class=\"n\">teacher_positive</span> <span class=\"o\">-</span> <span class=\"n\">teacher_negative</span><span class=\"p\">)</span>\n</code></pre></div>\n<span class=\"paragraph\">Matching the positive branch and the direction between branches determines\nboth ingredients without privileging one fixed inference guidance scale.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "lEQa",
+      "code_hash": "ced4ece9012a464692a94bccf2e9545e",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"2-public-experimental-setup\">2. Public experimental setup</h2>\n<ul>\n<li><strong>Backbone:</strong> frozen Stable Diffusion 1.5</li>\n<li><strong>Privileged teacher:</strong> public IP-Adapter conditioned on six\n  public-domain/CC0 Wikimedia artworks</li>\n<li><strong>Student:</strong> text-only rank-8 LoRA attention adapters</li>\n<li><strong>Data:</strong> 24 training and 12 held-out style\u2013prompt pairs</li>\n<li><strong>Optimization:</strong> 320 steps at guidance 2.0, on student-visited rollout states</li>\n<li><strong>Replication:</strong> eight paired seeds (42\u201349) per objective</li>\n<li><strong>Compute:</strong> Kubernetes; peak 16 NVIDIA RTX PRO 6000 Blackwell GPUs;\n  complete campaign 0.50 elapsed wall hours</li>\n</ul>\n<span class=\"paragraph\">This substitutes public, small components for the paper's unavailable\nFLUX.2-klein-4B reference demonstrations. The metric is normalized\nteacher-prediction error, not visual quality.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "PKri",
+      "code_hash": "dab45d3549a834ea565da069693a9e60",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<marimo-ui-element object-id='PKri-0' random-id='e28f6193-b60b-9871-5999-7cc7be541bed'><marimo-slider data-initial-value='2.5' data-label='&quot;&#92;u003cspan class=&#92;&quot;markdown prose dark:prose-invert contents&#92;&quot;&#92;u003e&#92;u003cspan class=&#92;&quot;paragraph&#92;&quot;&#92;u003eInference guidance&#92;u003c/span&#92;u003e&#92;u003c/span&#92;u003e&quot;' data-start='1.0' data-stop='2.5' data-step='0.5' data-steps='[]' data-debounce='false' data-disabled='false' data-orientation='&quot;horizontal&quot;' data-show-value='true' data-include-input='false' data-full-width='false'></marimo-slider></marimo-ui-element>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "Xref",
+      "code_hash": "56df388124a8988e77a2d2cc9e63ffb8",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><span class=\"markdown prose dark:prose-invert contents\"><h3 id=\"held-out-comparison-at-guidance-25\">Held-out comparison at guidance 2.5</h3>\n<span class=\"paragraph\">Lower normalized error is better. Change is relative to naive matching.</span></span><marimo-ui-element object-id='Xref-0' random-id='b5f8e657-350e-7a69-aee5-29ad138b6559'><marimo-table data-initial-value='[]' data-label='null' data-data='&quot;[{&#92;&quot;objective&#92;&quot;:&#92;&quot;Naive&#92;&quot;,&#92;&quot;guided NMSE&#92;&quot;:0.0024751756,&#92;&quot;change vs naive&#92;&quot;:&#92;&quot;+0.0%&#92;&quot;},{&#92;&quot;objective&#92;&quot;:&#92;&quot;Pdm&#92;&quot;,&#92;&quot;guided NMSE&#92;&quot;:0.0022600426,&#92;&quot;change vs naive&#92;&quot;:&#92;&quot;-8.7%&#92;&quot;},{&#92;&quot;objective&#92;&quot;:&#92;&quot;Independent&#92;&quot;,&#92;&quot;guided NMSE&#92;&quot;:0.0027342947,&#92;&quot;change vs naive&#92;&quot;:&#92;&quot;+10.5%&#92;&quot;},{&#92;&quot;objective&#92;&quot;:&#92;&quot;Positive Only&#92;&quot;,&#92;&quot;guided NMSE&#92;&quot;:0.0034867108,&#92;&quot;change vs naive&#92;&quot;:&#92;&quot;+40.9%&#92;&quot;}]&quot;' data-total-rows='4' data-total-columns='3' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-show-filters='false' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='[]' data-hidden-columns='[]' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element></div>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "SFPL",
+      "code_hash": "79fec76ef862eccd08e6e3b05406f2a5",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"3-what-happened-during-training\">3. What happened during training?</h2>\n<span class=\"paragraph\"><img alt=\"Negative branch dynamics\" src=\"https://raw.githubusercontent.com/alphaXiv/rethinking-classifier-free-guidance-in-on-policy/main/reports/cfg-opd/images/negative_branch_dynamics.svg\" /></span>\n<span class=\"paragraph\">In the final 40-step window, PDM's negative-branch NMSE was <strong>0.000766</strong>\nversus <strong>0.000886</strong> for naive matching, a 13.6% reduction. Positive errors\ndiffered by only 3.8%. This localized the naive deficit to the branch that\nthe composed objective does not identify, although neither average curve\nshowed the paper's monotonic positive-down/negative-up pattern.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "BYtC",
+      "code_hash": "5f55dc4d8b46604ef7d614c794f28e57",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/markdown": "<span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"4-guidance-robustness-and-controls\">4. Guidance robustness and controls</h2>\n<span class=\"paragraph\"><img alt=\"Guidance sweep\" src=\"https://raw.githubusercontent.com/alphaXiv/rethinking-classifier-free-guidance-in-on-policy/main/reports/cfg-opd/images/guidance_sweep.svg\" /></span>\n<span class=\"paragraph\">PDM had 8.7% lower guided error at 2.5 and 4.8% lower error at the matched\nscale 2.0. Its advantage shrank at 1.5 and reversed at 1.0, where it was\n2.4% worse. The result supports high-side robustness, not a universal gain.</span>\n<span class=\"paragraph\"><img alt=\"Objective controls\" src=\"https://raw.githubusercontent.com/alphaXiv/rethinking-classifier-free-guidance-in-on-policy/main/reports/cfg-opd/images/objective_controls.svg\" /></span>\n<span class=\"paragraph\">Matching only the positive branch was worst. Matching both branches\nindependently helped relative to naive matching, but remained worse than\npreserving their direction. That ordering supports the structure of PDM\nrather than merely adding another loss term.</span></span>"
+          }
+        }
+      ],
+      "console": []
+    },
+    {
+      "id": "RGSE",
+      "code_hash": "6ffa22de1ea51d4a526f3cfe95086b76",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/html": "<div style='display: flex;flex: 1;flex-direction: column;justify-content: flex-start;align-items: normal;flex-wrap: nowrap;gap: 0.5rem'><span class=\"markdown prose dark:prose-invert contents\"><h2 id=\"5-claim-level-verdict\">5. Claim-level verdict</h2>\n<span class=\"paragraph\">The evidence is mechanism-focused: it does not establish the paper's\nperceptual quality results on the original model and data.</span></span><marimo-ui-element object-id='RGSE-0' random-id='d77ea64d-2276-11dc-1e15-85e18d50c965'><marimo-table data-initial-value='[]' data-label='null' data-data='&quot;[{&#92;&quot;claim&#92;&quot;:&#92;&quot;Naive matching produces negative-branch asymmetry&#92;&quot;,&#92;&quot;observed&#92;&quot;:&#92;&quot;Naive late negative error 15.7% above PDM; no monotonic rise&#92;&quot;,&#92;&quot;assessment&#92;&quot;:&#92;&quot;Partially aligned&#92;&quot;},{&#92;&quot;claim&#92;&quot;:&#92;&quot;PDM reduces guidance-mismatch degradation&#92;&quot;,&#92;&quot;observed&#92;&quot;:&#92;&quot;20.0% less excess error for 2.0\u21922.5; 2.4% worse at 1.0&#92;&quot;,&#92;&quot;assessment&#92;&quot;:&#92;&quot;Partially aligned&#92;&quot;}]&quot;' data-total-rows='2' data-total-columns='3' data-max-columns='50' data-banner-text='&quot;&quot;' data-pagination='false' data-page-size='10' data-show-filters='false' data-show-download='true' data-show-search='true' data-show-column-summaries='false' data-show-data-types='true' data-show-page-size-selector='false' data-show-column-explorer='true' data-show-chart-builder='true' data-row-headers='[]' data-hidden-columns='[]' data-has-stable-row-id='false' data-lazy='false' data-preload='false'></marimo-table></marimo-ui-element><span class=\"markdown prose dark:prose-invert contents\"><span class=\"paragraph\">A full replication requires the authors' reference demonstrations,\nFLUX backbone, full optimization schedule, and image/video quality\nevaluation. The checked-in results are already sufficient to explore\nthis reproduction; no expensive rerun is required.</span></span></div>"
+          }
+        }
+      ],
+      "console": []
+    }
+  ]
+}
