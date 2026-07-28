@@ -1,0 +1,58 @@
+{
+  "source": "Wikimedia Commons",
+  "license_note": "Every referenced file reports Public domain or CC0 in Wikimedia Commons metadata; images are fetched at run time and are not redistributed.",
+  "styles": [
+    {
+      "id": "sksstyle0",
+      "name": "swirling nocturne",
+      "file_page": "https://commons.wikimedia.org/wiki/File:Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg",
+      "license": "Public domain"
+    },
+    {
+      "id": "sksstyle1",
+      "name": "ukiyo-e wave",
+      "file_page": "https://commons.wikimedia.org/wiki/File:The_Great_Wave_off_Kanagawa.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/The_Great_Wave_off_Kanagawa.jpg",
+      "license": "Public domain"
+    },
+    {
+      "id": "sksstyle2",
+      "name": "impressionist sunrise",
+      "file_page": "https://commons.wikimedia.org/wiki/File:Claude_Monet,_Impression,_soleil_levant.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/Claude_Monet%2C_Impression%2C_soleil_levant.jpg",
+      "license": "Public domain"
+    },
+    {
+      "id": "sksstyle3",
+      "name": "geometric abstraction",
+      "file_page": "https://commons.wikimedia.org/wiki/File:Kandinsky_-_Composition_8,_July_1923.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/80/Kandinsky_-_Composition_8%2C_July_1923.jpg",
+      "license": "CC0"
+    },
+    {
+      "id": "sksstyle4",
+      "name": "golden ornament",
+      "file_page": "https://commons.wikimedia.org/wiki/File:Gustav_Klimt_016.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Gustav_Klimt_016.jpg",
+      "license": "Public domain"
+    },
+    {
+      "id": "sksstyle5",
+      "name": "art nouveau poster",
+      "file_page": "https://commons.wikimedia.org/wiki/File:Alfons_Mucha_-_1898_-_Dance.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/26/Alfons_Mucha_-_1898_-_Dance.jpg",
+      "license": "Public domain"
+    }
+  ],
+  "train_contents": [
+    "a lighthouse above a rough sea",
+    "a quiet village beside a river",
+    "a fox walking through tall grass",
+    "a small airship above distant mountains"
+  ],
+  "heldout_contents": [
+    "an observatory beneath a wide sky",
+    "a cyclist crossing an old stone bridge"
+  ]
+}

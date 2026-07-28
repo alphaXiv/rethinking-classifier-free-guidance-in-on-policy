@@ -1,0 +1,19 @@
+{
+  "objective": "naive",
+  "seed": 42,
+  "steps": 320,
+  "learning_rate": 0.0001,
+  "train_guidance": 2.0,
+  "pdm_lambda": 1.0,
+  "ip_adapter_scale": 0.8,
+  "inference_steps": 8,
+  "max_rollout_depth": 3,
+  "eval_guidance": [1.0, 1.5, 2.0, 2.5],
+  "eval_repeats": 2,
+  "resolution": 512,
+  "lora_rank": 8,
+  "model_id": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "ip_adapter_id": "h94/IP-Adapter",
+  "ip_adapter_subfolder": "models",
+  "ip_adapter_weight": "ip-adapter_sd15.bin"
+}
