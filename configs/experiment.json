@@ -1,5 +1,5 @@
 {
-  "objective": "pdm",
+  "objective": "ibm",
   "seed": 42,
   "steps": 320,
   "learning_rate": 0.0001,
